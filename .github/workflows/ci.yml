@@ -208,7 +208,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-      id-token: write # OIDC token, exchanged for the AWS role below
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -232,16 +231,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v5
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
-
-      - name: Log in to ECR
-        id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
       - name: Build and publish
         uses: docker/build-push-action@v7
         with:
@@ -252,7 +241,6 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:sha-${{ github.sha }}
             ${{ env.IMAGE }}:${{ github.ref_name == 'main' && 'latest' || 'develop' }}
-            ${{ steps.ecr.outputs.registry }}/pegasus-tcg-api:sha-${{ github.sha }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
